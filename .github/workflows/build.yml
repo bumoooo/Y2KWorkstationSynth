@@ -1,0 +1,48 @@
+name: Build VST3 (Windows x64)
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # only needed to attach the zip to a GitHub Release on tags
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure (Visual Studio, x64)
+        run: cmake -S . -B build -A x64
+
+      - name: Build (Release)
+        run: cmake --build build --config Release --parallel
+
+      - name: Show output
+        shell: pwsh
+        run: Get-ChildItem -Recurse build/Y2KWorkstationSynth_artefacts/Release/VST3 | Select-Object FullName
+
+      - name: Upload VST3 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Y2KWorkstationSynth-VST3-Windows-x64
+          # Upload the parent folder so the zip keeps the Y2KWorkstationSynth.vst3 bundle folder intact.
+          path: build/Y2KWorkstationSynth_artefacts/Release/VST3/
+          if-no-files-found: error
+
+      - name: Zip for release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: Compress-Archive -Path "build/Y2KWorkstationSynth_artefacts/Release/VST3/Y2KWorkstationSynth.vst3" -DestinationPath Y2KWorkstationSynth-VST3-Windows-x64.zip
+
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Y2KWorkstationSynth-VST3-Windows-x64.zip
