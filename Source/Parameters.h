@@ -111,7 +111,7 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
 {
     using namespace juce;
     AudioProcessorValueTreeState::ParameterLayout layout;
-    constexpr int ver = 1;
+    static constexpr int ver = 1;
 
     auto F = [&layout] (const char* pid, const char* name, float lo, float hi, float def, float skew,
                         String (*toText) (float, int), float (*fromText) (const String&) = nullptr, float step = 0.001f)
